@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ACTITERAPIA | Seguimiento de Paciente</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { --azul: #1E88E5; --azul-claro: #E3F2FD; --amarillo: #FBC02D; --texto: #37474F; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f4f8; padding: 20px; color: var(--texto); }
+        #pdfContent { background: white; max-width: 900px; margin: auto; padding: 40px; border-radius: 9px; box-shadow: 4px 20px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: var(--azul); letter-spacing: 2px; margin: 0; }
+        .subtitle { text-align: center; color: #607D8B; margin-bottom: 20px; font-weight: bold; }
+        .section { margin-bottom: 20px; border: 1px solid #e1e8ed; padding: 20px; border-radius: 10px; background-color: #fafbfc; }
+        .section h3 { color: var(--azul); margin-top: 0; border-left: 5px solid var(--amarillo); padding-left: 12px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        label { font-weight: 600; font-size: 0.85rem; color: #546E7A; display: block; margin-bottom: 5px; }
+        input, textarea, select { width: 100%; padding: 10px; border: 1px solid #cfd8dc; border-radius: 6px; box-sizing: border-box; }
+        .no-print { max-width: 900px; margin: 25px auto; display: flex; gap: 15px; }
+        .btn { flex: 1; padding: 15px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; transition: 0.3s; }
+        .btn-sheet { background: #2E7D32; }
+        .btn-pdf { background: #E53935; }
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body>
+
+<div id="pdfContent">
+    <h1>ACTITERAPIA</h1>
+    <div class="subtitle">FICHA DE SEGUIMIENTO Y EVOLUCIÓN</div>
+
+    <div class="section">
+        <h3>1. Identificación</h3>
+        <div class="grid">
+            <div><label>Fecha de Sesión</label><input type="date" id="fecha"></div>
+            <div><label>Paciente</label><input type="text" id="nombre" placeholder="Nombre completo"></div>
+            <div><label>DNI</label><input type="text" id="dni"></div>
+            <div><label>N° de Sesión</label><input type="number" id="sesion" placeholder="Ej: 3"></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>2. Evaluación del Día</h3>
+        <div class="grid">
+            <div>
+                <label>Nivel de Dolor (EVA 1-10)</label>
+                <select id="dolor">
+                    <option value="0">0 - Sin dolor</option>
+                    <option value="1-3">1-3 - Leve</option>
+                    <option value="4-6">4-6 - Moderado</option>
+                    <option value="7-8">7-8 - Fuerte</option>
+                    <option value="9-10">9-10 - Insoportable</option>
+                </select>
+            </div>
+            <div><label>Estado General</label><input type="text" id="estado" placeholder="Ej: Mejoría notable"></div>
+        </div>
+        <label style="margin-top:15px;">Evolución y Cambios presentados</label>
+        <textarea id="evolucion" placeholder="Describa cómo llega el paciente hoy..."></textarea>
+    </div>
+
+    <div class="section">
+        <h3>3. Tratamiento Realizado</h3>
+        <textarea id="tratamiento_hoy" style="height: 100px;" placeholder="Técnicas, ejercicios o agentes físicos aplicados..."></textarea>
+    </div>
+
+    <div class="section">
+        <h3>4. Plan y Observaciones</h3>
+        <div class="grid">
+            <div><label>Próxima Cita</label><input type="date" id="proxima_cita"></div>
+            <div><label>Costo de Sesión</label><input type="number" id="precio" placeholder="S/"></div>
+        </div>
+        <label style="margin-top:10px;">Observaciones adicionales</label>
+        <textarea id="observaciones" style="height: 60px;"></textarea>
+    </div>
+</div>
+
+<div class="no-print">
+    <button class="btn btn-sheet" id="btnExcel" onclick="enviarSeguimiento()">1. Guardar Seguimiento</button>
+    <button class="btn btn-pdf" onclick="generarPDF()">2. Descargar PDF</button>
+</div>
+
+<script>
+    async function enviarSeguimiento() {
+        // REEMPLAZA CON TU URL DE SCRIPT ACTUALIZADA
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbxsocrUfxqpGuGXkSA8i8wg3i87eFn7g94tmY3vJg5EZhMfMcw49bnqUXgpW1Tnm1Nr2Q/exec';
+        const btn = document.getElementById("btnExcel");
+
+        const datos = {
+            tipo: "SEGUIMIENTO",
+            fecha: document.getElementById('fecha').value,
+            nombre: document.getElementById('nombre').value,
+            dni: document.getElementById('dni').value,
+            sesion: document.getElementById('sesion').value,
+            dolor: document.getElementById('dolor').value,
+            evolucion: document.getElementById('evolucion').value,
+            tratamiento: document.getElementById('tratamiento_hoy').value,
+            precio: document.getElementById('precio').value
+        };
+
+        if (!datos.nombre || !datos.fecha) return alert("Por favor complete nombre y fecha.");
+
+        btn.innerText = "Guardando...";
+        btn.disabled = true;
+
+        try {
+            await fetch(scriptURL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify(datos)
+            });
+            alert("¡Seguimiento guardado con éxito!");
+        } catch (e) {
+            alert("Error de conexión");
+        } finally {
+            btn.innerText = "1. Guardar Seguimiento";
+            btn.disabled = false;
+        }
+    }
+
+    function generarPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('p', 'pt', 'a4');
+        const content = document.getElementById('pdfContent');
+
+        html2canvas(content, { scale: 2 }).then(canvas => {
+            const imgData = canvas.toDataURL('image/png');
+            const imgProps = doc.getImageProperties(imgData);
+            const pdfWidth = doc.internal.pageSize.getWidth();
+            const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+            doc.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            doc.save(`Seguimiento_${document.getElementById('nombre').value}.pdf`);
+        });
+    }
+</script>
+
+</body>
+</html>
